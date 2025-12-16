@@ -12,7 +12,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.security.GeneralSecurityException;
-import java.security.KeyPair;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Date;
@@ -22,7 +21,7 @@ import java.util.List;
 import javax.crypto.BadPaddingException;
 import javax.crypto.ShortBufferException;
 
-import com.southernstorm.noise.crypto.Curve25519;
+import com.southernstorm.noise.crypto.x25519.Curve25519;
 import com.southernstorm.noise.protocol.ChaChaPolyCipherState;
 import com.southernstorm.noise.protocol.CipherState;
 import com.southernstorm.noise.protocol.CipherStatePair;
@@ -33,6 +32,7 @@ import gnu.getopt.Getopt;
 import net.i2p.I2PAppContext;
 import net.i2p.crypto.AESEngine;
 import net.i2p.crypto.HMAC256Generator;
+import net.i2p.crypto.KeyPair;
 import net.i2p.crypto.SHA256Generator;
 import net.i2p.crypto.SigType;
 import net.i2p.crypto.SipHashInline;
@@ -203,10 +203,9 @@ public class NTCP2Test implements NTCP2Payload.PayloadCallback {
         byte[] epriv = null;
         HandshakeState state = null;
         if (_useNoise) {
-            state = new HandshakeState(HandshakeState.INITIATOR, kf);
+            state = new HandshakeState(HandshakeState.PATTERN_ID_XK, HandshakeState.INITIATOR, kf);
             state.getRemotePublicKey().setPublicKey(s, 0);
-            state.getLocalKeyPair().setPublicKey(as, 0);
-            state.getLocalKeyPair().setPrivateKey(priv, 0);
+            state.getLocalKeyPair().setKeys(priv, 0, as, 0);
             System.out.println("Before start");
             System.out.println(state.toString());
             state.start();
@@ -776,9 +775,8 @@ public class NTCP2Test implements NTCP2Payload.PayloadCallback {
 
         HandshakeState state = null;
         if (_useNoise) {
-            state = new HandshakeState(HandshakeState.RESPONDER, kf);
-            state.getLocalKeyPair().setPublicKey(s, 0);
-            state.getLocalKeyPair().setPrivateKey(priv, 0);
+            state = new HandshakeState(HandshakeState.PATTERN_ID_XK, HandshakeState.RESPONDER, kf);
+            state.getLocalKeyPair().setKeys(priv, 0, s, 0);
             System.out.println("Before start");
             System.out.println(state.toString());
             state.start();
@@ -1402,8 +1400,8 @@ public class NTCP2Test implements NTCP2Payload.PayloadCallback {
     /** secret keys */
     private byte[][] keygen() {
         KeyPair keys = kf.getKeys();
-        byte[] pub =  keys.getPublic().getEncoded();
-        byte[] priv = keys.getPrivate().getEncoded();
+        byte[] pub =  keys.getPublic().toByteArray();
+        byte[] priv = keys.getPrivate().toByteArray();
         byte[][] rv = new byte[2][];
         rv[0] = pub;
         rv[1] = priv;
